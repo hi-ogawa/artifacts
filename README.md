@@ -14,6 +14,11 @@ A Cloudflare Worker that serves HTML artifacts from public GitHub gists and repo
 - `Content-Type` comes from the file extension, so HTML renders and relative links to other files in the same gist or folder resolve.
 - Responses are cached for 5 minutes, like GitHub's raw endpoints, so a branch ref can lag a push. A commit SHA or gist revision pins an exact version.
 
+Examples:
+
+- Gist: [`/_gist/hi-ogawa-agent/a59cf62ada7ef9f1f327bdc8672d0db6/index.html`](https://artifacts.hiro18181.workers.dev/_gist/hi-ogawa-agent/a59cf62ada7ef9f1f327bdc8672d0db6/index.html)
+- Repository: [`/_github/hi-ogawa/artifacts/main/examples/hello.html`](https://artifacts.hiro18181.workers.dev/_github/hi-ogawa/artifacts/main/examples/hello.html), the page in [`examples/`](examples/hello.html)
+
 `src/` holds the root page and the 404 page, served as static assets.
 
 ## Legacy pages
@@ -28,5 +33,5 @@ Fork the repository, set `ALLOWED_USERS` to your own GitHub accounts, delete `sr
 
 ```sh
 npx wrangler dev
-curl -i http://localhost:8787/_gist/<user>/<id>/<file>.html
+curl -i http://localhost:8787/_github/hi-ogawa/artifacts/main/examples/hello.html
 ```
