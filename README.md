@@ -18,7 +18,7 @@ A Cloudflare Worker that serves HTML artifacts from public GitHub gists and repo
 
 Examples:
 
-- Gist: [`/_gist/hi-ogawa-agent/a59cf62ada7ef9f1f327bdc8672d0db6/index.html`](https://artifacts.hiro18181.workers.dev/_gist/hi-ogawa-agent/a59cf62ada7ef9f1f327bdc8672d0db6/index.html)
+- Gist: [`/_gist/hi-ogawa/ad43eb1cde0534a6e38f9a91bcaad8ae/vite-pr-22829.html`](https://artifacts.hiro18181.workers.dev/_gist/hi-ogawa/ad43eb1cde0534a6e38f9a91bcaad8ae/vite-pr-22829.html)
 - Repository: [`/_github/hi-ogawa/artifacts/main/examples/hello.html`](https://artifacts.hiro18181.workers.dev/_github/hi-ogawa/artifacts/main/examples/hello.html), the page in [`examples/`](examples/hello.html)
 
 ## Legacy pages
