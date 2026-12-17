@@ -127,7 +127,7 @@ function createErrorResponse(status, message) {
 </head>
 <body>
   <h1>${title}</h1>
-  <p>${escapeHtml(message)} See <a href="/">usage and all artifacts</a>.</p>
+  <p>${escapeHtml(message)} See <a href="/">the routes</a>.</p>
 </body>
 </html>
 `;
