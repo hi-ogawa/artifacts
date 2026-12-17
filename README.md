@@ -25,11 +25,11 @@ The Worker also serves the root page from `worker/index.html` and an HTML 404 pa
 
 ## Legacy pages
 
-Pages that used to live in `src/` moved to an [archive gist](https://gist.github.com/hi-ogawa/ad43eb1cde0534a6e38f9a91bcaad8ae) ([#7](https://github.com/hi-ogawa/artifacts/issues/7)). The Worker keeps their old URLs working by redirecting them to `/_gist`.
+Pages that used to live in `src/` moved to an [archive gist](https://gist.github.com/hi-ogawa/ad43eb1cde0534a6e38f9a91bcaad8ae) ([#7](https://github.com/hi-ogawa/artifacts/issues/7)). `src/_redirects` keeps their old URLs working by redirecting them to `/_gist`.
 
 ## Deploying your own
 
-Fork the repository, set `ALLOWED_USERS` to your own GitHub accounts, empty `ARCHIVED_PAGES` in `worker/index.js`, and run `npx wrangler deploy`.
+Fork the repository, set `ALLOWED_USERS` to your own GitHub accounts, delete `src/_redirects`, and run `npx wrangler deploy`.
 
 ## Development
 

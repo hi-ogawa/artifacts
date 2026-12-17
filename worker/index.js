@@ -23,13 +23,6 @@ export default {
         headers: { "Content-Type": "text/html; charset=utf-8" },
       });
     }
-    const archived = pathname.slice(1).replace(/\.html$/, "");
-    if (ARCHIVED_PAGES.includes(archived)) {
-      return Response.redirect(
-        new URL(`/_gist/${ARCHIVE_GIST}/${archived}.html`, request.url),
-        302,
-      );
-    }
     if (prefix !== "_gist" && prefix !== "_github") {
       return createErrorResponse(404, "Nothing is served at this path.");
     }
@@ -64,24 +57,6 @@ export default {
     });
   },
 };
-
-// Pages that used to be served from this repository, moved to an archive gist
-// in https://github.com/hi-ogawa/artifacts/issues/7. Their old URLs redirect there.
-const ARCHIVE_GIST = "hi-ogawa/ad43eb1cde0534a6e38f9a91bcaad8ae";
-const ARCHIVED_PAGES = [
-  "toy-midi-pr-370-group-clip-movement",
-  "toy-midi-score-viewer-home-page",
-  "vite-plugin-react-ppr-component-flow",
-  "vite-plugin-react-ppr-prerender-readiness",
-  "vite-plugin-react-rsc-load-id-journey",
-  "vite-plus-vitest-integration",
-  "vite-pr-22829",
-  "vitest-pr-10554",
-  "vitest-pr-10708-warm-modules",
-  "vitest-pr-10726-adaptive-sessions",
-  "vitest-pr-10733-transform-location",
-  "youtube-audio-replacement-mixer-options",
-];
 
 function getUpstreamUrl(prefix, segments) {
   if (!segments.every(isSafeSegment)) {

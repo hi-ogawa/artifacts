@@ -5,5 +5,7 @@
 	"vars": {
 		// GitHub users whose public gists and repos are served under /_gist and /_github
 		"ALLOWED_USERS": "hi-ogawa,hi-ogawa-agent"
-	}
+	},
+	// Only for src/_redirects, which keeps the old artifact URLs working
+	"assets": { "directory": "./src" }
 }
