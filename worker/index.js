@@ -1,3 +1,5 @@
+import indexHtml from "./index.html";
+
 const CONTENT_TYPES = {
   html: "text/html; charset=utf-8",
   css: "text/css; charset=utf-8",
@@ -16,8 +18,20 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     const [prefix, ...segments] = pathname.slice(1).split("/");
+    if (pathname === "/") {
+      return new Response(indexHtml, {
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      });
+    }
+    const archived = pathname.slice(1).replace(/\.html$/, "");
+    if (ARCHIVED_PAGES.includes(archived)) {
+      return Response.redirect(
+        new URL(`/_gist/${ARCHIVE_GIST}/${archived}.html`, request.url),
+        302,
+      );
+    }
     if (prefix !== "_gist" && prefix !== "_github") {
-      return env.ASSETS.fetch(request);
+      return createErrorResponse(404, "Nothing is served at this path.");
     }
 
     const upstreamUrl = getUpstreamUrl(prefix, segments);
@@ -50,6 +64,24 @@ export default {
     });
   },
 };
+
+// Pages that used to be served from this repository, moved to an archive gist
+// in https://github.com/hi-ogawa/artifacts/issues/7. Their old URLs redirect there.
+const ARCHIVE_GIST = "hi-ogawa/ad43eb1cde0534a6e38f9a91bcaad8ae";
+const ARCHIVED_PAGES = [
+  "toy-midi-pr-370-group-clip-movement",
+  "toy-midi-score-viewer-home-page",
+  "vite-plugin-react-ppr-component-flow",
+  "vite-plugin-react-ppr-prerender-readiness",
+  "vite-plugin-react-rsc-load-id-journey",
+  "vite-plus-vitest-integration",
+  "vite-pr-22829",
+  "vitest-pr-10554",
+  "vitest-pr-10708-warm-modules",
+  "vitest-pr-10726-adaptive-sessions",
+  "vitest-pr-10733-transform-location",
+  "youtube-audio-replacement-mixer-options",
+];
 
 function getUpstreamUrl(prefix, segments) {
   if (!segments.every(isSafeSegment)) {
@@ -108,7 +140,7 @@ const STATUS_TEXTS = {
   404: "Not found",
 };
 
-// Same look as src/404.html. The message can contain parts of the request
+// The message can contain parts of the request
 // path, so it is escaped to keep a crafted URL from injecting markup.
 function createErrorResponse(status, message) {
   const title = `${status} ${STATUS_TEXTS[status] ?? "Error"}`;
