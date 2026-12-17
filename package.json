@@ -1,4 +1,12 @@
 {
   "private": true,
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "dev": "cf dev",
+    "deploy": "cf deploy"
+  },
+  "devDependencies": {
+    "cf": "^1.1.0",
+    "wrangler": "^4.175.0"
+  }
 }

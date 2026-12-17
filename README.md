@@ -12,7 +12,7 @@ A Cloudflare Worker that serves HTML artifacts from public GitHub gists and repo
 | `/_gist/<user>/<id>/<rev>/<file>` | `https://gist.githubusercontent.com/<user>/<id>/raw/<rev>/<file>` |
 | `/_github/<user>/<repo>/<ref>/<path...>` | `https://raw.githubusercontent.com/<user>/<repo>/<ref>/<path...>` |
 
-- Only users in `ALLOWED_USERS` (`vars` in `wrangler.jsonc`, comma-separated) are served. Other users get 403, and an empty value disables the routes.
+- Only users in `ALLOWED_USERS` (`env` in `cloudflare.config.ts`, comma-separated) are served. Other users get 403, and an empty value disables the routes.
 - `Content-Type` comes from the file extension, so HTML renders and relative links to other files in the same gist or folder resolve.
 - Responses are cached for 5 minutes, like GitHub's raw endpoints, so a branch ref can lag a push. A commit SHA or gist revision pins an exact version.
 
@@ -27,11 +27,12 @@ Pages that used to live in `src/` moved to an [archive gist](https://gist.github
 
 ## Deploying your own
 
-Fork the repository, set `ALLOWED_USERS` to your own GitHub accounts, delete `public/_redirects`, and run `npx wrangler deploy`.
+Fork the repository, set `ALLOWED_USERS` to your own GitHub accounts, delete `public/_redirects`, and run `npm install` and `npm run deploy`.
 
 ## Development
 
 ```sh
-npx wrangler dev
+npm install
+npm run dev
 curl -i http://localhost:8787/_github/hi-ogawa/artifacts/main/examples/hello.html
 ```
