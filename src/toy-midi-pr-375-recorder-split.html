@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Toy MIDI PR 375: Recorder split</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/themes/prism-tomorrow.min.css">
+<style>
+  :root { --ink:#17211b; --muted:#657168; --paper:#f7f5ef; --surface:#fffef9; --line:#d9ded6; --green:#176b4a; --green-soft:#e3f2e9; --blue:#295f8a; --blue-soft:#e7f0f7; --amber:#8a5a16; --amber-soft:#f7ecd7; --code:#2d2d2d; --toc-sticky-offset:18px; --toc-layer:20; --toc-width:180px; --toc-trigger-padding:9px 13px; --toc-radius:8px; --toc-surface:#fffef9; --toc-trigger-shadow:0 2px 8px #17211b18; --toc-menu-gap:6px; --toc-menu-padding:8px; --toc-menu-shadow:0 8px 24px #17211b20; --toc-anchor-offset:28px; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.6 Inter, ui-sans-serif, system-ui, sans-serif; }
+  a { color:var(--blue); }
+  .wrap { width:min(1080px, calc(100% - 40px)); margin:0 auto; padding:64px 0 96px; }
+  .toc { position:sticky; top:var(--toc-sticky-offset); z-index:var(--toc-layer); width:var(--toc-width); height:0; margin-left:auto; }
+  .toc summary { padding:var(--toc-trigger-padding); border:1px solid var(--line); border-radius:var(--toc-radius); background:var(--toc-surface); box-shadow:var(--toc-trigger-shadow); cursor:pointer; list-style:none; font-size:14px; font-weight:650; }
+  .toc summary::-webkit-details-marker { display:none; }
+  .toc nav { position:absolute; top:calc(100% + var(--toc-menu-gap)); right:0; width:100%; padding:var(--toc-menu-padding); border:1px solid var(--line); border-radius:var(--toc-radius); background:var(--toc-surface); box-shadow:var(--toc-menu-shadow); }
+  .toc nav a { display:block; padding:5px 7px; color:var(--ink); text-decoration:none; font-size:13px; }
+  section[id] { scroll-margin-top:var(--toc-anchor-offset); }
+  .eyebrow { margin:0 0 10px; color:var(--green); font:650 13px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  h1 { max-width:780px; margin:0; font-size:clamp(38px, 6vw, 68px); line-height:1.02; letter-spacing:-.045em; }
+  .lede { max-width:760px; margin:22px 0 18px; color:#39443d; font-size:20px; }
+  .provenance { display:flex; flex-wrap:wrap; gap:14px; font-size:14px; }
+  .metric-strip { display:grid; grid-template-columns:repeat(4,1fr); gap:1px; overflow:hidden; margin:44px 0 72px; border:1px solid var(--line); border-radius:12px; background:var(--line); }
+  .metric { padding:20px; background:var(--surface); }
+  .metric strong { display:block; font:700 28px/1.1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .metric span { color:var(--muted); font-size:13px; }
+  section { margin-top:72px; }
+  h2 { margin:0 0 10px; font-size:28px; letter-spacing:-.02em; }
+  h2 a { color:inherit; text-decoration:none; }
+  .section-intro { max-width:760px; margin:0 0 30px; color:var(--muted); }
+  .before-after { display:grid; grid-template-columns:1fr 64px 1fr; align-items:center; gap:20px; }
+  .file-box { min-height:310px; padding:24px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+  .file-box h3 { margin:0 0 16px; font:700 16px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .file-box ul { margin:0; padding:0; list-style:none; }
+  .file-box li { margin:8px 0; padding:8px 10px; border-radius:7px; background:#f0f1ec; font-size:14px; }
+  .file-box.after li { border-left:4px solid var(--green); background:var(--green-soft); }
+  .arrow { text-align:center; color:var(--green); font-size:34px; }
+  .legend { display:flex; gap:18px; margin:18px 0 0; color:var(--muted); font-size:13px; }
+  .dot { display:inline-block; width:9px; height:9px; margin-right:6px; border-radius:50%; background:var(--green); }
+  .dot.blue { background:var(--blue); }
+  .flow { display:grid; grid-template-columns:1fr 52px 1fr 52px 1fr; align-items:stretch; }
+  .flow-card { padding:20px; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
+  .flow-card.intent { border-top:5px solid var(--amber); }
+  .flow-card.hook { border-top:5px solid var(--blue); }
+  .flow-card.view { border-top:5px solid var(--green); }
+  .flow-card h3 { margin:0 0 8px; font-size:16px; }
+  .flow-card p { margin:0; color:var(--muted); font-size:14px; }
+  .flow-arrow { display:grid; place-items:center; color:var(--muted); font-size:24px; }
+  .steps { display:grid; gap:28px; }
+  .step { display:grid; grid-template-columns:52px minmax(0,1fr); gap:18px; }
+  .step-number { display:grid; place-items:center; width:42px; height:42px; border-radius:50%; background:var(--ink); color:white; font:700 16px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .step h3 { margin:2px 0 6px; font-size:20px; }
+  .step p { max-width:760px; margin:0 0 14px; color:var(--muted); }
+  .code-link { display:inline-block; margin-bottom:8px; font:13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  pre[class*="language-"] { overflow:auto; margin:0; border-radius:9px; background:var(--code); color:#ccc; text-shadow:none; font-size:13px; }
+  code[class*="language-"] { text-shadow:none; }
+  .contract { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .contract article { padding:22px; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
+  .contract h3 { margin:0 0 8px; font-size:17px; }
+  .contract p { margin:0; color:var(--muted); }
+  .callout { margin-top:22px; padding:18px 20px; border-left:5px solid var(--amber); background:var(--amber-soft); }
+  .quiz { display:grid; gap:14px; }
+  .question { border:1px solid var(--line); border-radius:10px; background:var(--surface); }
+  .question summary { padding:18px 20px; cursor:pointer; font-weight:650; }
+  .answers { padding:0 20px 20px; }
+  .answers label { display:block; margin:8px 0; padding:10px 12px; border:1px solid var(--line); border-radius:7px; cursor:pointer; }
+  .feedback { display:none; margin-top:12px; padding:12px; border-radius:7px; background:var(--blue-soft); color:#24445d; font-size:14px; }
+  .question:has(input:checked) .feedback { display:block; }
+  .question:has(input[data-correct]:checked) .feedback { background:var(--green-soft); color:#174d37; }
+  footer { margin-top:80px; padding-top:20px; border-top:1px solid var(--line); color:var(--muted); font-size:13px; }
+  @media (max-width:760px) { .metric-strip { grid-template-columns:1fr 1fr; } .before-after { grid-template-columns:1fr; } .arrow { transform:rotate(90deg); } .flow { grid-template-columns:1fr; gap:12px; } .flow-arrow { transform:rotate(90deg); } .contract { grid-template-columns:1fr; } .toc { display:none; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <details class="toc">
+    <summary>Contents</summary>
+    <nav aria-label="Page sections">
+      <a href="#shape">Change shape</a>
+      <a href="#boundary">Ownership boundary</a>
+      <a href="#walkthrough">Code walkthrough</a>
+      <a href="#unchanged">What stays unchanged</a>
+      <a href="#quiz">Review quiz</a>
+    </nav>
+  </details>
+
+  <header>
+    <p class="eyebrow">EXPLAIN DIFF · TOY MIDI PR 375</p>
+    <h1>One recorder, seven readable surfaces</h1>
+    <p class="lede">This refactor does not redesign the recorder. It turns a 2,169-line component module into a 538-line composition site plus focused UI and hook modules, while preserving the same runtime calls and product decisions.</p>
+    <div class="provenance">
+      <a href="https://github.com/hi-ogawa/toy-midi/pull/375">Pull request #375</a>
+      <a href="https://github.com/hi-ogawa/toy-midi/commit/55e417a8ce683a709174c029ad339ff5ce546926">Pinned commit 55e417a8</a>
+      <a href="https://github.com/hi-ogawa/toy-midi">Repository</a>
+    </div>
+  </header>
+
+  <div class="metric-strip" aria-label="Diff metrics">
+    <div class="metric"><strong>2,169</strong><span>lines before in index.tsx</span></div>
+    <div class="metric"><strong>538</strong><span>lines after in index.tsx</span></div>
+    <div class="metric"><strong>6</strong><span>new focused modules</span></div>
+    <div class="metric"><strong>0</strong><span>intended behavior changes</span></div>
+  </div>
+
+  <section id="shape">
+    <h2><a href="#shape">Change shape</a></h2>
+    <p class="section-intro">Before, orchestration, device lifecycle, viewport mechanics, and all recorder rendering occupied one linear file. After, the same code is grouped by the knowledge a reader needs to hold.</p>
+    <div class="before-after">
+      <div class="file-box">
+        <h3>recorder/index.tsx</h3>
+        <ul>
+          <li>Page orchestration and keyboard policy</li>
+          <li>Project persistence and selection</li>
+          <li>Input device lifecycle</li>
+          <li>Timeline viewport lifecycle</li>
+          <li>Header, tracks, lanes, clips, setup UI</li>
+        </ul>
+      </div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="file-box after">
+        <h3>recorder/</h3>
+        <ul>
+          <li><b>index.tsx</b> · composition and policy</li>
+          <li><b>recorder-header.tsx</b> · transport/header UI</li>
+          <li><b>recorder-input.tsx</b> · setup dialog UI</li>
+          <li><b>recorder-tracks.tsx</b> · track control UI</li>
+          <li><b>recorder-timeline.tsx</b> · lanes, ruler, clips</li>
+          <li><b>use-recorder-*.ts</b> · lifecycle state</li>
+        </ul>
+      </div>
+    </div>
+    <div class="legend"><span><i class="dot"></i>component module</span><span><i class="dot blue"></i>hook module</span></div>
+  </section>
+
+  <section id="boundary">
+    <h2><a href="#boundary">The boundary preserves intent</a></h2>
+    <p class="section-intro">The split stops at imports. Recorder policy remains visible where behavior is composed; extracted modules own rendering or lifecycle mechanics without absorbing runtime decisions.</p>
+    <div class="flow">
+      <article class="flow-card intent"><h3>index.tsx · intent</h3><p>Play, record, save, keyboard shortcuts, runtime commands, and cross-domain coordination.</p></article>
+      <div class="flow-arrow">→</div>
+      <article class="flow-card hook"><h3>hooks · lifecycle</h3><p>Device access and preference persistence; timeline viewport, zoom, and auto-scroll state.</p></article>
+      <div class="flow-arrow">→</div>
+      <article class="flow-card view"><h3>components · interaction UI</h3><p>Header controls, setup form, track strips, ruler, lanes, clips, and drag handles.</p></article>
+    </div>
+    <div class="callout"><b>Fast Refresh constraint:</b> hook exports live in dedicated <code>.ts</code> modules. Component modules export components (plus a type-only <code>SaveStatus</code>), avoiding mixed runtime exports that can invalidate React component refresh boundaries.</div>
+  </section>
+
+  <section id="walkthrough">
+    <h2><a href="#walkthrough">Code walkthrough</a></h2>
+    <p class="section-intro">Read in causal order: composition first, then the lifecycle hooks it invokes, then the rendering surfaces that consume their values.</p>
+    <div class="steps">
+      <article class="step">
+        <div class="step-number">1</div>
+        <div>
+          <h3>The page still composes every recorder domain</h3>
+          <p><code>Recorder</code> creates the runtime, subscribes to its store, invokes input and timeline hooks, and wires mutations into extracted UI. Nothing new mediates runtime policy.</p>
+          <a class="code-link" href="https://github.com/hi-ogawa/toy-midi/blob/55e417a8ce683a709174c029ad339ff5ce546926/src/components/recorder/index.tsx#L35-L56">index.tsx:35-56</a>
+          <pre><code class="language-tsx">export function Recorder({ projectId }: { projectId: string }) {
+  const [runtime] = useState(() => new RecorderRuntime());
+  const state = useSyncExternalStore(runtime.store.subscribe, runtime.store.get);
+  const input = useRecorderInput({ runtime, state });
+  const timeline = useRecorderTimeline({
+    isPlaying: state.isPlaying,
+    position: state.position,
+    tempo: state.tempo,
+    timeSignature: state.timeSignature,
+  });
+  const project = useRecorderProject({ projectId, runtime });
+  const clipSelection = useRecorderClipSelection({ runtime, state });</code></pre>
+        </div>
+      </article>
+      <article class="step">
+        <div class="step-number">2</div>
+        <div>
+          <h3>Input lifecycle moves intact</h3>
+          <p>The input hook still owns permission, enumeration, start/stop, remembered device/channel/latency settings, and the derived route label. Its caller receives the same contract.</p>
+          <a class="code-link" href="https://github.com/hi-ogawa/toy-midi/blob/55e417a8ce683a709174c029ad339ff5ce546926/src/components/recorder/use-recorder-input.ts#L13-L28">use-recorder-input.ts:13-28</a>
+          <pre><code class="language-typescript">export function useRecorderInput({ runtime, state }) {
+  const active = state.captureStatus !== "disabled";
+  const [preference, setPreference] = useState(() =>
+    recorderStorage.readPreferences(),
+  );
+  const [devices, setDevices] = useState&lt;MediaDeviceInfo[]&gt;([]);
+  const [deviceId, setDeviceId] = useState(preference.input?.deviceId);
+
+  async function refresh() {
+    const nextDevices = await getCaptureInputs();
+    setDevices(nextDevices);
+    // Existing preference selection logic follows unchanged.
+  }</code></pre>
+        </div>
+      </article>
+      <article class="step">
+        <div class="step-number">3</div>
+        <div>
+          <h3>Timeline mechanics get their own lifecycle module</h3>
+          <p>Beat conversion, visible playhead state, auto-scroll, ResizeObserver measurement, wheel panning, and anchored zoom remain one coherent hook.</p>
+          <a class="code-link" href="https://github.com/hi-ogawa/toy-midi/blob/55e417a8ce683a709174c029ad339ff5ce546926/src/components/recorder/use-recorder-timeline.ts#L14-L36">use-recorder-timeline.ts:14-36</a>
+          <pre><code class="language-typescript">const [pixelsPerBeat, setPixelsPerBeat] = useState(DEFAULT_PIXELS_PER_BEAT);
+const [viewportStartBeat, setViewportStartBeat] = useState(0);
+const [viewportWidth, setViewportWidth] = useState(0);
+const beatsPerBar = getBeatsPerBar(timeSignature);
+const subdivisionsPerBeat = getSubdivisionsPerBeat(gridDivision);
+const playheadX =
+  (secondsToBeats(position, tempo) - viewportStartBeat) * pixelsPerBeat;
+const showPlayhead = playheadX >= 0 && playheadX &lt;= viewportWidth;</code></pre>
+        </div>
+      </article>
+      <article class="step">
+        <div class="step-number">4</div>
+        <div>
+          <h3>Timeline rendering stays cohesive</h3>
+          <p>The ruler, take lane, audio lane, clip drag/trim protocol, waveform window calculation, and grid styling remain together because they share the timeline coordinate model.</p>
+          <a class="code-link" href="https://github.com/hi-ogawa/toy-midi/blob/55e417a8ce683a709174c029ad339ff5ce546926/src/components/recorder/recorder-timeline.tsx#L356-L399">recorder-timeline.tsx:356-399</a>
+          <pre><code class="language-tsx">function TimelineClip({ clip, pixelsPerBeat, tempo, onClipOffsetChange, ... }) {
+  const [isDragging, setIsDragging] = useState(false);
+  const dragRef = usePointerDrag({
+    onStart: (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      setIsDragging(true);
+      return { startClientX: event.clientX, initialValue: clip.offset };
+    },
+    onMove: (event, drag) => {
+      const deltaBeats = (event.clientX - drag.startClientX) / pixelsPerBeat;
+      onClipOffsetChange!(Math.max(0,
+        drag.initialValue + beatsToSeconds(deltaBeats, tempo)));
+    },
+  });</code></pre>
+        </div>
+      </article>
+      <article class="step">
+        <div class="step-number">5</div>
+        <div>
+          <h3>Cross-domain policy remains at the call site</h3>
+          <p>For example, dragging an audio clip while playback is active still pauses and restarts playback in <code>Recorder</code>. The timeline component reports the interaction; it does not learn playback policy.</p>
+          <a class="code-link" href="https://github.com/hi-ogawa/toy-midi/blob/55e417a8ce683a709174c029ad339ff5ce546926/src/components/recorder/index.tsx#L286-L294">index.tsx:286-294</a>
+          <pre><code class="language-tsx">onClipDragEnd={() => {
+  if (state.isPlaying) {
+    runtime.pause();
+    playMutation.mutate();
+  }
+}}</code></pre>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="unchanged">
+    <h2><a href="#unchanged">What stays unchanged</a></h2>
+    <p class="section-intro">The review contract is structural rather than behavioral. These are the important invariants to verify in the diff.</p>
+    <div class="contract">
+      <article><h3>Runtime ownership</h3><p><code>Recorder</code> still creates exactly one <code>RecorderRuntime</code> and sends all runtime commands.</p></article>
+      <article><h3>Persistence ownership</h3><p><code>useRecorderProject</code> remains local to <code>index.tsx</code>, including revision tracking and before-unload behavior.</p></article>
+      <article><h3>Props and callbacks</h3><p>Extracted components retain the original prop lists and callbacks rather than introducing context or generalized configuration.</p></article>
+      <article><h3>Interaction math</h3><p>Timeline conversion, clip visibility, drag offsets, trimming, row resizing, and gain conversion are moved without algorithm changes.</p></article>
+    </div>
+  </section>
+
+  <section id="quiz">
+    <h2><a href="#quiz">Review quiz</a></h2>
+    <p class="section-intro">Open each question, choose an answer, and use the feedback to test the ownership model.</p>
+    <div class="quiz">
+      <details class="question"><summary>1. Where does the decision to restart playback after an audio clip drag live?</summary><div class="answers"><label><input type="radio" name="q1"> <code>TimelineClip</code></label><label><input type="radio" name="q1" data-correct> <code>Recorder</code> in <code>index.tsx</code></label><label><input type="radio" name="q1"> <code>useRecorderTimeline</code></label><div class="feedback">It remains in <code>Recorder</code>, because restarting playback is cross-domain product policy rather than clip-drag mechanics.</div></div></details>
+      <details class="question"><summary>2. Why are recorder hooks not exported from the component modules?</summary><div class="answers"><label><input type="radio" name="q2"> Hooks cannot import React components</label><label><input type="radio" name="q2" data-correct> To keep component modules valid Fast Refresh boundaries</label><label><input type="radio" name="q2"> TypeScript requires hooks to use <code>.ts</code></label><div class="feedback">Separating runtime hook exports avoids mixed component/non-component export modules that can prevent state-preserving Fast Refresh.</div></div></details>
+      <details class="question"><summary>3. Which module owns wheel panning and zoom anchoring after the split?</summary><div class="answers"><label><input type="radio" name="q3"> <code>recorder-timeline.tsx</code></label><label><input type="radio" name="q3" data-correct> <code>use-recorder-timeline.ts</code></label><label><input type="radio" name="q3"> <code>index.tsx</code></label><div class="feedback">The timeline hook owns viewport lifecycle and input mechanics; timeline components render the resulting coordinate state.</div></div></details>
+      <details class="question"><summary>4. What new abstraction mediates calls to <code>RecorderRuntime</code>?</summary><div class="answers"><label><input type="radio" name="q4"> A recorder context</label><label><input type="radio" name="q4"> A command bus</label><label><input type="radio" name="q4" data-correct> None</label><div class="feedback">This is intentionally mechanical. The original runtime calls remain visible in <code>Recorder</code> and are passed as callbacks.</div></div></details>
+      <details class="question"><summary>5. Why do ruler, lanes, and clips remain in one timeline component file?</summary><div class="answers"><label><input type="radio" name="q5" data-correct> They share one coordinate model and interaction vocabulary</label><label><input type="radio" name="q5"> They must be compiled in the same module</label><label><input type="radio" name="q5"> They are all reusable outside the recorder</label><div class="feedback">Their correctness depends on the same beat/time/viewport model, so splitting them further would fragment one reasoning domain.</div></div></details>
+    </div>
+  </section>
+
+  <footer>Generated from <a href="https://github.com/hi-ogawa/toy-midi/pull/375">PR #375</a> at commit <code>55e417a8ce683a709174c029ad339ff5ce546926</code>.</footer>
+</main>
+<script>window.Prism = { manual: true };</script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-core.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/plugins/autoloader/prism-autoloader.min.js"></script>
+<script>if(window.Prism){if(Prism.plugins?.autoloader){Prism.plugins.autoloader.languages_path="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/";}Prism.highlightAll();}</script>
+</body>
+</html>
