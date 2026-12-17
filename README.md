@@ -1,6 +1,6 @@
 # artifacts
 
-A Cloudflare Worker that serves HTML artifacts from public GitHub gists and repositories as real pages, so an artifact can be shared right after a push, with no commit or deploy here. Artifacts are created with agents using the [ho-artifacts skill](https://github.com/hi-ogawa/dotfiles/blob/main/skills/ho-artifacts/SKILL.md). Deployed to https://artifacts.hiro18181.workers.dev via [CI/CD](https://developers.cloudflare.com/workers/ci-cd/).
+A Cloudflare Worker that serves HTML artifacts from public GitHub gists and repositories as real pages, so an artifact can be shared right after a push, with no commit or deploy here. Artifacts are created with agents using the [ho-artifacts skill](https://github.com/hi-ogawa/dotfiles/blob/main/skills/ho-artifacts/SKILL.md). Deployed at https://artifacts.hiro18181.workers.dev.
 
 ## Routes
 
@@ -22,7 +22,7 @@ Pages that used to live in `src/` moved to an [archive gist](https://gist.github
 
 ## Deploying your own
 
-Fork the repository, set `ALLOWED_USERS` to your own GitHub accounts, delete `src/_redirects`, and deploy with `npx wrangler deploy` or [Workers CI/CD](https://developers.cloudflare.com/workers/ci-cd/).
+Fork the repository, set `ALLOWED_USERS` to your own GitHub accounts, delete `src/_redirects`, and run `npx wrangler deploy`.
 
 ## Development
 
