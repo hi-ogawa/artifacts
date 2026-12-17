@@ -27,9 +27,9 @@
 
   <h2>Routes</h2>
   <ul>
-    <li><code>/_gist/&lt;user&gt;/&lt;id&gt;/&lt;file&gt;</code> — a gist file (<a href="/_gist/hi-ogawa-agent/a59cf62ada7ef9f1f327bdc8672d0db6/index.html">example</a>)</li>
+    <li><code>/_gist/&lt;user&gt;/&lt;id&gt;/&lt;file&gt;</code> — a gist file</li>
     <li><code>/_gist/&lt;user&gt;/&lt;id&gt;/&lt;rev&gt;/&lt;file&gt;</code> — a gist file at a revision</li>
-    <li><code>/_github/&lt;user&gt;/&lt;repo&gt;/&lt;ref&gt;/&lt;path...&gt;</code> — a repository file (<a href="/_github/hi-ogawa/artifacts/main/examples/hello.html">example</a>)</li>
+    <li><code>/_github/&lt;user&gt;/&lt;repo&gt;/&lt;ref&gt;/&lt;path...&gt;</code> — a repository file</li>
   </ul>
   <p>Only users in <code>ALLOWED_USERS</code> are served. The content type comes from the file extension, so HTML renders and relative links to other files in the same gist or folder resolve.</p>
   <p>Responses are cached for 5 minutes, so a branch ref can lag a push. Pin a commit or gist revision for an exact version.</p>
