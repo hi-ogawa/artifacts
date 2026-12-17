@@ -5,14 +5,14 @@
 // comma-separated `ALLOWED_USERS` var in `wrangler.jsonc`.
 
 const ROUTES = {
-  // /_gist/<user>/<id>/<file> or /_gist/<user>/<id>/<rev>/<file>
   _gist: {
+    usage: "/_gist/<user>/<id>/<file> or /_gist/<user>/<id>/<rev>/<file>",
     minSegments: 3,
     upstream: ([user, id, ...rest]) =>
       `https://gist.githubusercontent.com/${user}/${id}/raw/${rest.join("/")}`,
   },
-  // /_github/<user>/<repo>/<ref>/<path...>
   _github: {
+    usage: "/_github/<user>/<repo>/<ref>/<path...>",
     minSegments: 4,
     upstream: (segments) =>
       `https://raw.githubusercontent.com/${segments.join("/")}`,
@@ -64,10 +64,13 @@ export default {
       return textResponse("Method not allowed", 405, { Allow: "GET, HEAD" });
     }
     if (segments.length < route.minSegments || !segments.every(isSafeSegment)) {
-      return textResponse("Bad request", 400);
+      return textResponse(`Bad request. Expected ${route.usage}. See / for usage.`, 400);
     }
     if (!allowedUsers(env).has(segments[0].toLowerCase())) {
-      return textResponse("Forbidden user", 403);
+      return textResponse(
+        `User "${segments[0]}" is not in ALLOWED_USERS. See / for usage.`,
+        403,
+      );
     }
 
     const upstream = await fetch(route.upstream(segments), {
