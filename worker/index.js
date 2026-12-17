@@ -1,9 +1,8 @@
 // Proxies public GitHub gist and repository files from allowlisted users,
 // serving them with a Content-Type derived from the file extension so HTML
 // pages render and their relative asset links resolve. Everything else is
-// served from the static assets in `src/`.
-
-const ALLOWED_USERS = new Set(["hi-ogawa", "hi-ogawa-agent"]);
+// served from the static assets in `src/`. Allowed users come from the
+// comma-separated `ALLOWED_USERS` var in `wrangler.jsonc`.
 
 const ROUTES = {
   // /_gist/<user>/<id>/<file> or /_gist/<user>/<id>/<rev>/<file>
@@ -67,7 +66,7 @@ export default {
     if (segments.length < route.minSegments || !segments.every(isSafeSegment)) {
       return textResponse("Bad request", 400);
     }
-    if (!ALLOWED_USERS.has(segments[0].toLowerCase())) {
+    if (!allowedUsers(env).has(segments[0].toLowerCase())) {
       return textResponse("Forbidden user", 403);
     }
 
@@ -89,6 +88,15 @@ export default {
     });
   },
 };
+
+function allowedUsers(env) {
+  return new Set(
+    (env.ALLOWED_USERS ?? "")
+      .split(",")
+      .map((user) => user.trim().toLowerCase())
+      .filter(Boolean),
+  );
+}
 
 // Rejects segments that would let the upstream URL escape the allowlisted
 // user once URL parsing resolves dot segments, including percent-encoded ones.

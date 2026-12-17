@@ -26,6 +26,7 @@ afterEach(() => {
 });
 
 const env = {
+  ALLOWED_USERS: "hi-ogawa, Hi-Ogawa-Agent",
   ASSETS: { fetch: async () => new Response("asset") },
 };
 
@@ -69,6 +70,15 @@ test("falls back to text/plain for unknown extensions", async () => {
 
 test("rejects users outside the allowlist", async () => {
   const res = await request("/_github/someone/repo/main/index.html");
+  assert.equal(res.status, 403);
+  assert.deepEqual(upstreamRequests, []);
+});
+
+test("allows no users when ALLOWED_USERS is unset", async () => {
+  const res = await worker.fetch(
+    new Request("https://example.com/_gist/hi-ogawa/abc123/page.html"),
+    { ASSETS: env.ASSETS },
+  );
   assert.equal(res.status, 403);
   assert.deepEqual(upstreamRequests, []);
 });
