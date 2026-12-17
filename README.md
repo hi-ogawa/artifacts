@@ -19,7 +19,4 @@ pnpm dlx serve src
 # local preview including proxy routes
 npx wrangler dev
 curl -i http://localhost:8787/_gist/hi-ogawa/<id>/<file>.html
-
-# worker tests
-node --test
 ```
