@@ -9,6 +9,8 @@ Static files in `src/` are served at `/`. The Worker in `worker/index.js` also p
 
 Other users get 403, and an empty `ALLOWED_USERS` disables the proxy routes. Responses are cached for 5 minutes, like GitHub's raw endpoints.
 
+Pages that used to live in `src/` moved to an [archive gist](https://gist.github.com/hi-ogawa/ad43eb1cde0534a6e38f9a91bcaad8ae) ([#7](https://github.com/hi-ogawa/artifacts/issues/7)). `src/_redirects` keeps their old URLs working by redirecting them to `/_gist`. A fork can delete that file.
+
 ```sh
 # local preview of static files only
 npx serve src
