@@ -41,7 +41,7 @@
   <p>Public GitHub files from users in <code>ALLOWED_USERS</code> are served as real pages, with a content type from the file extension, so HTML renders and its relative links resolve.</p>
   <ul>
     <li><code>/_gist/&lt;user&gt;/&lt;id&gt;/&lt;file&gt;</code> or <code>/_gist/&lt;user&gt;/&lt;id&gt;/&lt;rev&gt;/&lt;file&gt;</code> — a gist file</li>
-    <li><code>/_github/&lt;user&gt;/&lt;repo&gt;/&lt;ref&gt;/&lt;path...&gt;</code> — a repository file, for example <a href="/_github/hi-ogawa/artifacts/main/src/index.html">this page from main</a></li>
+    <li><code>/_github/&lt;user&gt;/&lt;repo&gt;/&lt;ref&gt;/&lt;path...&gt;</code> — a repository file</li>
   </ul>
   <p>Responses are cached for 5 minutes, so a branch ref can lag a push. Pin a commit or gist revision for an exact version.</p>
 </body>
