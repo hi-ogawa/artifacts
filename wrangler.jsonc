@@ -1,7 +1,16 @@
 {
 	"name": "artifacts",
 	"compatibility_date": "2026-06-17",
+	"main": "./worker/index.js",
+	"vars": {
+		// GitHub users whose public gists and repos are served under /_gist and /_github
+		"ALLOWED_USERS": "hi-ogawa,hi-ogawa-agent"
+	},
 	"assets": {
-		"directory": "./src"
+		"directory": "./src",
+		"binding": "ASSETS",
+		"not_found_handling": "404-page",
+		// Without this, a browser navigation to a proxy path gets the 404 page before the Worker runs
+		"run_worker_first": ["/_gist/*", "/_github/*"]
 	}
 }

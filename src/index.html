@@ -13,6 +13,8 @@
   ul { padding-left: 18px; }
   li { margin: 6px 0; }
   a { color: #0969da; }
+  h2 { font-size: 16px; margin-top: 40px; }
+  code { background: #f3f3f3; padding: 1px 4px; border-radius: 3px; }
 </style>
 </head>
 <body>
@@ -35,5 +37,12 @@
     <li><a href="/vite-plus-vitest-integration.html">vite-plus-vitest-integration</a> — how Vite+ integrates Vitest (issue #10635)</li>
     <li><a href="/vite-pr-22829.html">vite-pr-22829</a> — SSR call-site stacktrace column alignment via sourcemap (PR #22829)</li>
   </ul>
+  <h2>Proxy</h2>
+  <p>Public GitHub files from users in <code>ALLOWED_USERS</code> are served as real pages, with a content type from the file extension, so HTML renders and its relative links resolve.</p>
+  <ul>
+    <li><code>/_gist/&lt;user&gt;/&lt;id&gt;/&lt;file&gt;</code> or <code>/_gist/&lt;user&gt;/&lt;id&gt;/&lt;rev&gt;/&lt;file&gt;</code> — a gist file</li>
+    <li><code>/_github/&lt;user&gt;/&lt;repo&gt;/&lt;ref&gt;/&lt;path...&gt;</code> — a repository file</li>
+  </ul>
+  <p>Responses are cached for 5 minutes, so a branch ref can lag a push. Pin a commit or gist revision for an exact version.</p>
 </body>
 </html>
