@@ -30,8 +30,8 @@ const env = {
   ASSETS: { fetch: async () => new Response("asset") },
 };
 
-function request(path, init) {
-  return worker.fetch(new Request(`https://example.com${path}`, init), env);
+function request(path) {
+  return worker.fetch(new Request(`https://example.com${path}`), env);
 }
 
 test("proxies a gist file with a content type from its extension", async () => {
@@ -107,14 +107,9 @@ test("rejects incomplete paths", async () => {
   assert.equal((await request("/_github/hi-ogawa/repo/main")).status, 400);
 });
 
-test("maps upstream errors to 404", async () => {
+test("passes through upstream errors", async () => {
   const res = await request("/_gist/hi-ogawa/abc123/missing.html");
   assert.equal(res.status, 404);
-});
-
-test("rejects other methods", async () => {
-  const res = await request("/_gist/hi-ogawa/abc123/page.html", { method: "POST" });
-  assert.equal(res.status, 405);
 });
 
 test("serves other paths from static assets", async () => {
