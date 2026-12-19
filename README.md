@@ -21,6 +21,17 @@ Examples:
 - Gist: [`/_gist/hi-ogawa/5b414414066b85b07eb99d8a726affbd/sparse-refs-playground.html`](https://artifacts.hiro18181.workers.dev/_gist/hi-ogawa/5b414414066b85b07eb99d8a726affbd/sparse-refs-playground.html)
 - Repository: [`/_github/hi-ogawa/artifacts/main/examples/hello.html`](https://artifacts.hiro18181.workers.dev/_github/hi-ogawa/artifacts/main/examples/hello.html), the page in [`examples/`](examples/hello.html)
 
+## Live mode
+
+Prefixing a route with `/_live` shows the latest push and reloads the page when a new one lands, for iterating on an artifact without the 5-minute cache.
+
+```text
+/_live/_gist/<user>/<id>/<file>
+/_live/_github/<user>/<repo>/<ref>/<path...>
+```
+
+A service worker (`public/_live/sw.js`) resolves the gist or branch to its newest revision or commit with the GitHub API from the browser, then serves the pinned `/_gist` or `/_github` URL, which is never stale. The page polls every 3 seconds, and GitHub does not count unchanged (304) responses against its rate limit of 60 requests an hour. A `/_live` URL that already names a revision or commit SHA redirects to the plain route.
+
 ## Legacy pages
 
 Pages that used to live in `src/` moved to an [archive gist](https://gist.github.com/hi-ogawa/ad43eb1cde0534a6e38f9a91bcaad8ae) ([#7](https://github.com/hi-ogawa/artifacts/issues/7)). `public/_redirects` keeps their old URLs working by redirecting them to `/_gist`.

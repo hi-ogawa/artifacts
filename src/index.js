@@ -21,6 +21,11 @@ export default {
         headers: { "Content-Type": "text/html; charset=utf-8" },
       });
     }
+    if (prefix === "_live") {
+      return new Response(liveShellHtml, {
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      });
+    }
     if (prefix !== "_gist" && prefix !== "_github") {
       return createErrorResponse(404, "Nothing is served at this path.");
     }
@@ -149,6 +154,48 @@ function escapeHtml(text) {
   return text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 }
 
+// A /_live page reaches the Worker only before public/_live/sw.js controls it,
+// so this installs the service worker and reloads.
+const liveShellHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Loading · artifacts</title>
+<style>body { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; max-width: 720px; margin: 60px auto; padding: 0 20px; color: #666; }</style>
+</head>
+<body>
+<p id="status">Starting live mode…</p>
+<script>
+(async () => {
+  const status = document.getElementById("status");
+  if (!("serviceWorker" in navigator)) {
+    status.textContent = "Live mode needs service workers, which this browser does not support.";
+    return;
+  }
+  await navigator.serviceWorker.register("/_live/sw.js", { scope: "/_live/" });
+  await navigator.serviceWorker.ready;
+  // A new service worker claims this page. One already active, as after a hard
+  // reload, does not, but it controls the next load.
+  if (!navigator.serviceWorker.controller) {
+    await Promise.race([
+      new Promise((resolve) => navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true })),
+      new Promise((resolve) => setTimeout(resolve, 1000)),
+    ]);
+  }
+  // Reaching this page again right after a reload means the service worker
+  // could not take control, so stop instead of reloading in a loop.
+  if (Date.now() - Number(sessionStorage.getItem("live-reload")) < 5000) {
+    status.textContent = "Live mode could not start. Reload to try again.";
+    return;
+  }
+  sessionStorage.setItem("live-reload", String(Date.now()));
+  location.reload();
+})();
+</script>
+</body>
+</html>
+`;
+
 const indexHtml = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -181,6 +228,7 @@ const indexHtml = `<!DOCTYPE html>
     <li><code>/_gist/&lt;user&gt;/&lt;id&gt;/&lt;file&gt;</code> — a gist file</li>
     <li><code>/_gist/&lt;user&gt;/&lt;id&gt;/&lt;rev&gt;/&lt;file&gt;</code> — a gist file at a revision</li>
     <li><code>/_github/&lt;user&gt;/&lt;repo&gt;/&lt;ref&gt;/&lt;path...&gt;</code> — a repository file</li>
+    <li><code>/_live/&lt;any path above&gt;</code> — the latest version, reloaded on each push</li>
   </ul>
   <p>Only users in <code>ALLOWED_USERS</code> are served. The content type comes from the file extension, so HTML renders and relative links to other files in the same gist or folder resolve.</p>
   <p>Responses are cached for 5 minutes, so a branch ref can lag a push. Pin a commit or gist revision for an exact version.</p>
