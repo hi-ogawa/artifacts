@@ -1,3 +1,11 @@
+import {
+  getSessionToken,
+  handleAuth,
+  isAuthConfigured,
+  redirectToLogin,
+} from "./auth.js";
+import { createErrorResponse } from "./error-response.js";
+
 const CONTENT_TYPES = {
   html: "text/html; charset=utf-8",
   css: "text/css; charset=utf-8",
@@ -21,7 +29,22 @@ export default {
         headers: { "Content-Type": "text/html; charset=utf-8" },
       });
     }
-    if (prefix !== "_gist" && prefix !== "_github") {
+    if (
+      (prefix === "_auth" || prefix === "_private") &&
+      !isAuthConfigured(env)
+    ) {
+      return createErrorResponse(
+        501,
+        "GitHub sign-in is not configured on this deployment.",
+      );
+    }
+    if (prefix === "_auth") {
+      const response = await handleAuth(request, env, segments.join("/"));
+      return (
+        response ?? createErrorResponse(404, "Nothing is served at this path.")
+      );
+    }
+    if (prefix !== "_gist" && prefix !== "_github" && prefix !== "_private") {
       return createErrorResponse(404, "Nothing is served at this path.");
     }
 
@@ -35,6 +58,10 @@ export default {
         403,
         `User "${user}" is not in ALLOWED_USERS.`,
       );
+    }
+
+    if (prefix === "_private") {
+      return fetchPrivate(request, env, upstreamUrl, segments.at(-1));
     }
 
     const upstream = await fetch(upstreamUrl, {
@@ -67,6 +94,47 @@ function getUpstreamUrl(prefix, segments) {
   if (prefix === "_github" && segments.length >= 4) {
     return `https://raw.githubusercontent.com/${segments.join("/")}`;
   }
+  if (prefix === "_private" && segments.length >= 4) {
+    const [user, repo, ref, ...path] = segments;
+    return `https://api.github.com/repos/${user}/${repo}/contents/${path.join("/")}?ref=${ref}`;
+  }
+}
+
+// Reads the file as the signed-in viewer, so GitHub decides access. The
+// response is never shared through a cache, because another viewer may
+// not be allowed to see it.
+async function fetchPrivate(request, env, upstreamUrl, filename) {
+  const { pathname, search } = new URL(request.url);
+  const returnTo = pathname + search;
+  const token = await getSessionToken(request, env);
+  if (!token) {
+    return redirectToLogin(returnTo);
+  }
+  const upstream = await fetch(upstreamUrl, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/vnd.github.raw+json",
+      "User-Agent": "artifacts-worker",
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
+  });
+  // An expired or revoked token. Signing in again issues a new one.
+  if (upstream.status === 401) {
+    return redirectToLogin(returnTo);
+  }
+  if (!upstream.ok) {
+    return createErrorResponse(
+      upstream.status,
+      `GitHub returned ${upstream.status} for this file. The signed-in account may lack access to the repository, or the GitHub App may not be installed on it.`,
+    );
+  }
+  return new Response(upstream.body, {
+    headers: {
+      "Content-Type": getContentType(filename),
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
 }
 
 // URL parsing would resolve a segment that decodes to "..", letting the
@@ -88,9 +156,10 @@ function isSafeSegment(segment) {
 }
 
 function getUsage(prefix) {
-  return prefix === "_gist"
-    ? "/_gist/<user>/<id>/<file> or /_gist/<user>/<id>/<rev>/<file>"
-    : "/_github/<user>/<repo>/<ref>/<path...>";
+  if (prefix === "_gist") {
+    return "/_gist/<user>/<id>/<file> or /_gist/<user>/<id>/<rev>/<file>";
+  }
+  return `/${prefix}/<user>/<repo>/<ref>/<path...>`;
 }
 
 function getAllowedUsers(env) {
@@ -105,48 +174,6 @@ function getAllowedUsers(env) {
 function getContentType(filename) {
   const extension = filename.split(".").pop().toLowerCase();
   return CONTENT_TYPES[extension] ?? "text/plain; charset=utf-8";
-}
-
-const STATUS_TEXTS = {
-  400: "Bad request",
-  403: "Forbidden",
-  404: "Not found",
-};
-
-// The message can contain parts of the request
-// path, so it is escaped to keep a crafted URL from injecting markup.
-function createErrorResponse(status, message) {
-  const title = `${status} ${STATUS_TEXTS[status] ?? "Error"}`;
-  const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${title} · artifacts</title>
-<style>
-  body { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; max-width: 720px; margin: 60px auto; padding: 0 20px; line-height: 1.6; color: #1a1a1a; }
-  h1 { font-size: 20px; }
-  p { color: #666; }
-  a { color: #0969da; }
-</style>
-</head>
-<body>
-  <h1>${title}</h1>
-  <p>${escapeHtml(message)} See <a href="/">the routes</a>.</p>
-</body>
-</html>
-`;
-  return new Response(html, {
-    status,
-    headers: {
-      "Content-Type": "text/html; charset=utf-8",
-      "X-Content-Type-Options": "nosniff",
-    },
-  });
-}
-
-function escapeHtml(text) {
-  return text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 }
 
 const indexHtml = `<!DOCTYPE html>
@@ -181,9 +208,11 @@ const indexHtml = `<!DOCTYPE html>
     <li><code>/_gist/&lt;user&gt;/&lt;id&gt;/&lt;file&gt;</code> — a gist file</li>
     <li><code>/_gist/&lt;user&gt;/&lt;id&gt;/&lt;rev&gt;/&lt;file&gt;</code> — a gist file at a revision</li>
     <li><code>/_github/&lt;user&gt;/&lt;repo&gt;/&lt;ref&gt;/&lt;path...&gt;</code> — a repository file</li>
+    <li><code>/_private/&lt;user&gt;/&lt;repo&gt;/&lt;ref&gt;/&lt;path...&gt;</code> — a private repository file, after signing in with GitHub (<a href="/_auth/logout">sign out</a>)</li>
   </ul>
   <p>Only users in <code>ALLOWED_USERS</code> are served. The content type comes from the file extension, so HTML renders and relative links to other files in the same gist or folder resolve.</p>
   <p>Responses are cached for 5 minutes, so a branch ref can lag a push. Pin a commit or gist revision for an exact version.</p>
+  <p><code>/_private</code> reads each file with the visitor's own GitHub sign-in, so it serves only what that account can read in repositories where the site's GitHub App is installed. These responses are never cached.</p>
 
   <footer>
     <p>Pages that used to be served from the root of this site are in the <a href="/_gist/hi-ogawa/ad43eb1cde0534a6e38f9a91bcaad8ae/index.html">archive gist</a>, and their old URLs redirect there.</p>
