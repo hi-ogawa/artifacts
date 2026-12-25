@@ -6,10 +6,10 @@ A Cloudflare Worker that serves HTML artifacts from public GitHub gists and repo
 
 ## Routes
 
-| Route | Upstream |
-| --- | --- |
-| `/_gist/<user>/<id>/<file>` | `https://gist.githubusercontent.com/<user>/<id>/raw/<file>` |
-| `/_gist/<user>/<id>/<rev>/<file>` | `https://gist.githubusercontent.com/<user>/<id>/raw/<rev>/<file>` |
+| Route                                    | Upstream                                                          |
+| ---------------------------------------- | ----------------------------------------------------------------- |
+| `/_gist/<user>/<id>/<file>`              | `https://gist.githubusercontent.com/<user>/<id>/raw/<file>`       |
+| `/_gist/<user>/<id>/<rev>/<file>`        | `https://gist.githubusercontent.com/<user>/<id>/raw/<rev>/<file>` |
 | `/_github/<user>/<repo>/<ref>/<path...>` | `https://raw.githubusercontent.com/<user>/<repo>/<ref>/<path...>` |
 
 - Only users in `ALLOWED_USERS` (`vars` in `wrangler.jsonc`, comma-separated) are served. Other users get 403, and an empty value disables the routes.
@@ -27,11 +27,16 @@ Pages that used to live in `src/` moved to an [archive gist](https://gist.github
 
 ## Deploying your own
 
-Fork the repository, set `ALLOWED_USERS` to your own GitHub accounts, delete `public/_redirects`, and run `npx wrangler deploy`.
+Fork the repository, set `ALLOWED_USERS` to your own GitHub accounts, delete `public/_redirects`, and run `pnpm i` and `pnpm run deploy`.
 
 ## Development
 
 ```sh
-npx wrangler dev
+pnpm i
+pnpm dev
 curl -i http://localhost:8787/_github/hi-ogawa/artifacts/main/examples/hello.html
 ```
+
+`pnpm check` runs format, lint, and type checks with [Vite+](https://viteplus.dev/guide/check). The type checks need `typeAware` and `typeCheck` in `vite.config.ts`.
+
+`worker-configuration.d.ts` holds the `Env` and runtime types that `wrangler types` generates from `wrangler.jsonc`. Run `pnpm types` after changing `wrangler.jsonc`.

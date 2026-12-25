@@ -1,4 +1,4 @@
-const CONTENT_TYPES = {
+const CONTENT_TYPES: Record<string, string> = {
   html: "text/html; charset=utf-8",
   css: "text/css; charset=utf-8",
   js: "text/javascript; charset=utf-8",
@@ -31,10 +31,7 @@ export default {
     }
     const user = segments[0];
     if (!getAllowedUsers(env).has(user.toLowerCase())) {
-      return createErrorResponse(
-        403,
-        `User "${user}" is not in ALLOWED_USERS.`,
-      );
+      return createErrorResponse(403, `User "${user}" is not in ALLOWED_USERS.`);
     }
 
     const upstream = await fetch(upstreamUrl, {
@@ -48,15 +45,15 @@ export default {
     }
     return new Response(upstream.body, {
       headers: {
-        "Content-Type": getContentType(segments.at(-1)),
+        "Content-Type": getContentType(segments.at(-1)!),
         "Cache-Control": "public, max-age=300",
         "X-Content-Type-Options": "nosniff",
       },
     });
   },
-};
+} satisfies ExportedHandler<Env>;
 
-function getUpstreamUrl(prefix, segments) {
+function getUpstreamUrl(prefix: string, segments: string[]) {
   if (!segments.every(isSafeSegment)) {
     return;
   }
@@ -71,7 +68,7 @@ function getUpstreamUrl(prefix, segments) {
 
 // URL parsing would resolve a segment that decodes to "..", letting the
 // upstream path escape the allowlisted user.
-function isSafeSegment(segment) {
+function isSafeSegment(segment: string) {
   let decoded;
   try {
     decoded = decodeURIComponent(segment);
@@ -87,13 +84,13 @@ function isSafeSegment(segment) {
   );
 }
 
-function getUsage(prefix) {
+function getUsage(prefix: string) {
   return prefix === "_gist"
     ? "/_gist/<user>/<id>/<file> or /_gist/<user>/<id>/<rev>/<file>"
     : "/_github/<user>/<repo>/<ref>/<path...>";
 }
 
-function getAllowedUsers(env) {
+function getAllowedUsers(env: Env) {
   return new Set(
     (env.ALLOWED_USERS ?? "")
       .split(",")
@@ -102,12 +99,12 @@ function getAllowedUsers(env) {
   );
 }
 
-function getContentType(filename) {
-  const extension = filename.split(".").pop().toLowerCase();
+function getContentType(filename: string) {
+  const extension = filename.split(".").pop()!.toLowerCase();
   return CONTENT_TYPES[extension] ?? "text/plain; charset=utf-8";
 }
 
-const STATUS_TEXTS = {
+const STATUS_TEXTS: Record<number, string> = {
   400: "Bad request",
   403: "Forbidden",
   404: "Not found",
@@ -115,7 +112,7 @@ const STATUS_TEXTS = {
 
 // The message can contain parts of the request
 // path, so it is escaped to keep a crafted URL from injecting markup.
-function createErrorResponse(status, message) {
+function createErrorResponse(status: number, message: string) {
   const title = `${status} ${STATUS_TEXTS[status] ?? "Error"}`;
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -145,7 +142,7 @@ function createErrorResponse(status, message) {
   });
 }
 
-function escapeHtml(text) {
+function escapeHtml(text: string) {
   return text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 }
 
