@@ -3,7 +3,7 @@
 	"compatibility_date": "2026-06-17",
 	"main": "./src/index.js",
 	"vars": {
-		// GitHub users whose public gists and repos are served under /_gist and /_github
+		// GitHub users whose public gists and repos are served under /gist and /github
 		"ALLOWED_USERS": "hi-ogawa,hi-ogawa-agent"
 	},
 	// Only for public/_redirects, which keeps the old artifact URLs working
