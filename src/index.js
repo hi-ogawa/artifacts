@@ -24,7 +24,7 @@ export default {
     }
     // Links shared before the rename still use the underscore prefixes.
     if (prefix === "_gist" || prefix === "_github") {
-      url.pathname = pathname.slice(2);
+      url.pathname = pathname.replace(/^\/_/, "/");
       return Response.redirect(url.toString(), 301);
     }
     if (prefix !== "gist" && prefix !== "github") {
