@@ -14,14 +14,20 @@ const CONTENT_TYPES = {
 
 export default {
   async fetch(request, env) {
-    const { pathname } = new URL(request.url);
+    const url = new URL(request.url);
+    const { pathname } = url;
     const [prefix, ...segments] = pathname.slice(1).split("/");
     if (pathname === "/") {
       return new Response(indexHtml, {
         headers: { "Content-Type": "text/html; charset=utf-8" },
       });
     }
-    if (prefix !== "_gist" && prefix !== "_github") {
+    // Links shared before the rename still use the underscore prefixes.
+    if (prefix === "_gist" || prefix === "_github") {
+      url.pathname = pathname.replace(/^\/_/, "/");
+      return Response.redirect(url.toString(), 301);
+    }
+    if (prefix !== "gist" && prefix !== "github") {
       return createErrorResponse(404, "Nothing is served at this path.");
     }
 
@@ -60,11 +66,11 @@ function getUpstreamUrl(prefix, segments) {
   if (!segments.every(isSafeSegment)) {
     return;
   }
-  if (prefix === "_gist" && segments.length >= 3) {
+  if (prefix === "gist" && segments.length >= 3) {
     const [user, id, ...file] = segments;
     return `https://gist.githubusercontent.com/${user}/${id}/raw/${file.join("/")}`;
   }
-  if (prefix === "_github" && segments.length >= 4) {
+  if (prefix === "github" && segments.length >= 4) {
     return `https://raw.githubusercontent.com/${segments.join("/")}`;
   }
 }
@@ -88,9 +94,9 @@ function isSafeSegment(segment) {
 }
 
 function getUsage(prefix) {
-  return prefix === "_gist"
-    ? "/_gist/<user>/<id>/<file> or /_gist/<user>/<id>/<rev>/<file>"
-    : "/_github/<user>/<repo>/<ref>/<path...>";
+  return prefix === "gist"
+    ? "/gist/<user>/<id>/<file> or /gist/<user>/<id>/<rev>/<file>"
+    : "/github/<user>/<repo>/<ref>/<path...>";
 }
 
 function getAllowedUsers(env) {
@@ -178,15 +184,15 @@ const indexHtml = `<!DOCTYPE html>
 
   <h2>Routes</h2>
   <ul>
-    <li><code>/_gist/&lt;user&gt;/&lt;id&gt;/&lt;file&gt;</code> — a gist file</li>
-    <li><code>/_gist/&lt;user&gt;/&lt;id&gt;/&lt;rev&gt;/&lt;file&gt;</code> — a gist file at a revision</li>
-    <li><code>/_github/&lt;user&gt;/&lt;repo&gt;/&lt;ref&gt;/&lt;path...&gt;</code> — a repository file</li>
+    <li><code>/gist/&lt;user&gt;/&lt;id&gt;/&lt;file&gt;</code> — a gist file</li>
+    <li><code>/gist/&lt;user&gt;/&lt;id&gt;/&lt;rev&gt;/&lt;file&gt;</code> — a gist file at a revision</li>
+    <li><code>/github/&lt;user&gt;/&lt;repo&gt;/&lt;ref&gt;/&lt;path...&gt;</code> — a repository file</li>
   </ul>
   <p>Only users in <code>ALLOWED_USERS</code> are served. The content type comes from the file extension, so HTML renders and relative links to other files in the same gist or folder resolve.</p>
   <p>Responses are cached for 5 minutes, so a branch ref can lag a push. Pin a commit or gist revision for an exact version.</p>
 
   <footer>
-    <p>Pages that used to be served from the root of this site are in the <a href="/_gist/hi-ogawa/ad43eb1cde0534a6e38f9a91bcaad8ae/index.html">archive gist</a>, and their old URLs redirect there.</p>
+    <p>Pages that used to be served from the root of this site are in the <a href="/gist/hi-ogawa/ad43eb1cde0534a6e38f9a91bcaad8ae/index.html">archive gist</a>, and their old URLs redirect there.</p>
   </footer>
 </body>
 </html>
